@@ -201,6 +201,30 @@ ggplot(pyro_means, aes(x = site, y = mean_cells, fill = substrate)) +
   xlab("Site") +
   ylab("Mean Pyrodinium (cells/mL)")
 
+# Summarize means
+pyro_site_means <- pyro_water_meta %>%
+  filter(!is.na(cells.mL), site != "") %>%
+  group_by(site) %>%
+  summarise(mean_cells = mean(cells.mL),
+            se_cells = std(cells.mL),
+            .groups = "drop")
+
+# Plot by site
+ggplot(pyro_site_means, aes(x = site, y = mean_cells, fill = site)) +
+  geom_col(width = 0.7, position = "dodge") + 
+  geom_errorbar(ymin = (pyro_site_means$mean_cells - pyro_site_means$se_cells), ymax = (pyro_site_means$mean_cells + pyro_site_means$se_cells), position = "dodge", width = 0.7) +
+  scale_fill_viridis(discrete = TRUE, alpha = 0.7) +
+  theme_minimal() +
+  theme(
+    legend.position = "right",
+    axis.text.x = element_text(angle = 45, hjust = 1),
+    plot.title = element_text(size = 11)
+  ) +
+  ylim(0, 150) +
+  ggtitle("Mean Pyrodinium (cells/mL) by Site") +
+  xlab("Site") +
+  ylab("Mean Pyrodinium (cells/mL)")
+
 
 ##### cyst plots 
 # Summarize means
@@ -250,39 +274,29 @@ ggplot(cyst_means, aes(x = site, y = mean_cells, fill = Substrate)) +
   xlab("Site") +
   ylab("Mean Pyrodinium Cysts (cells/mL)")
 
-# Plot by site, substrate 
-cyst_meta %>%
-  group_by(Substrate) %>%
-  filter(site != "", !is.na(cells.mL)) %>% # remove empty site
-  ggplot( aes(x=site, y=cells.mL, fill=Substrate)) +
-  geom_boxplot() +
-  scale_fill_viridis(discrete = TRUE, alpha=0.6) +
-  geom_jitter(color="black", size=0.4, alpha=0.9) +
-  theme(
-    legend.position="none",
-    plot.title = element_text(size=11)
-  ) +
-  ggtitle("Cyst Pyrodinium counts by site, substrate") +
-  xlab("") +
-  ylab("Pyrodinium Cysts (cells/mL)") +
-  theme_minimal()
+# Summarize means
+cyst_site_means <- cyst_meta %>%
+  filter(!is.na(cells.mL), site != "") %>%
+  group_by(site) %>%
+  summarise(mean_cells = mean(cells.mL),
+            se_cells = std(cells.mL),
+            .groups = "drop")
 
-# plot by site
-cyst_meta %>%
-  filter(site != "", !is.na(cells.mL)) %>% # remove empty site
-  ggplot( aes(x=site, y=cells.mL, fill=site)) +
-  geom_boxplot() +
-  scale_fill_viridis(discrete = TRUE, alpha=0.6) +
-  geom_jitter(color="black", size=0.4, alpha=0.9) +
+# Plot by site
+ggplot(cyst_site_means, aes(x = site, y = mean_cells, fill = site)) +
+  geom_col(width = 0.7, position = "dodge") + 
+  geom_errorbar(ymin = (cyst_site_means$mean_cells - cyst_site_means$se_cells), ymax = (cyst_site_means$mean_cells + cyst_site_means$se_cells), position = "dodge", width = 0.7) +
+  scale_fill_viridis(discrete = TRUE, alpha = 0.7) +
+  theme_minimal() +
   theme(
-    legend.position="none",
-    plot.title = element_text(size=11)
+    legend.position = "right",
+    axis.text.x = element_text(angle = 45, hjust = 1),
+    plot.title = element_text(size = 11)
   ) +
-  ggtitle("Cyst Pyrodinium counts by site") +
-  xlab("") +
-  ylab("Cyst Pyrodinium (cells/mL)") +
-  theme_minimal()
-
+  ylim(0, 4500) +
+  ggtitle("Mean Pyrodinium Cysts (cells/mL) by Site") +
+  xlab("Site") +
+  ylab("Mean Pyrodinium Cysts (cells/mL)")
 
 ### stats 
 # cyst stats, difference between sandy, seagrass, mangrove substrate by bay 
