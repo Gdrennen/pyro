@@ -230,7 +230,7 @@ ggplot(pyro_site_means, aes(x = site, y = mean_cells, fill = site)) +
 # Summarize means
 cyst_sub_means <- cyst_meta %>%
   filter(!is.na(cells.mL), Substrate != "") %>%
-  group_by(Substrate) %>%
+  group_by(site, Substrate) %>%
   summarise(mean_cells = mean(cells.mL),
             se_cells = std(cells.mL),
             .groups = "drop")
@@ -252,12 +252,14 @@ ggplot(cyst_sub_means, aes(x = Substrate, y = mean_cells, fill = Substrate)) +
   ylab("Mean Pyrodinium Cysts (cells/mL)")
 
 # Summarize means
+detach(package:plyr) # will not summarize correctly with this loaded 
+library(dplyr) # also have to reload for some reason 
 cyst_means <- cyst_meta %>%
-  filter(!is.na(cells.mL), Substrate != "") %>%
-  group_by(site, Substrate) %>%
+  filter(!is.na(cells.mL)) %>%
+  group_by(site) %>%
   summarise(mean_cells = mean(cells.mL),
-            se_cells = std(cells.mL),
-            .groups = "drop")
+            se_cells = std(cells.mL))
+
 # Plot by site, substrate 
 ggplot(cyst_means, aes(x = site, y = mean_cells, fill = Substrate)) +
   geom_col(width = 0.7, position = "dodge") + 
@@ -350,4 +352,278 @@ TukeyHSD(aov_pf) # sandy - seagrass = sig
 # seagrass-sandy     2800    90.80318 5509.1968 0.0430132
 
 
+#### make a map for presentation 
+# Load library
+library(tigris)
+
+# retreive PR shape file from US census database 
+options(tigris_class = "sf")
+pr_sf <- counties (state = "PR", cb = TRUE)
+
+# map pr 
+map_pr <- ggplot(data = pr_sf) +
+  geom_sf(fill = "#A9A9A9", color = "white") +
+  theme_minimal()
+
+map_pr
+
+# add san juan for talk fun and media luna and mosquito bay 
+sites <- data.frame(
+  site = c("Mosquito Bay", "PSA Meeting", "Media Luna Bay"),
+  lon = c(-65.444509, -66.077795, -65.450160),
+  lat = c(18.102241, 18.369389, 18.090845)
+)
+
+sites_sf <- st_as_sf(sites, coords = c("lon", "lat"), crs = 4326)
+
+map_pr + 
+  geom_sf(data = sites_sf, color = "blue", size = 2) +
+  ggrepel::geom_text_repel(
+    data = sites_sf,
+    aes(geometry = geometry, label = site),
+    stat = "sf_coordinates"
+  )
+
+# zoom on on vqs 
+map_vqs <- ggplot(data = pr_sf) +
+  geom_sf(fill = "#A9A9A9", color = "white") +
+  coord_sf(
+    xlim = c(-65.6, -65.25),  # adjust as needed
+    ylim = c(18.06, 18.18),   # adjust as needed
+    expand = FALSE
+  ) +
+  theme_minimal()
+
+map_vqs
+
+# add media luna and mosquito bay 
+sites <- data.frame(
+  site = c("Mosquito Bay", "Media Luna Bay", "Puerto Ferro"),
+  lon = c(-65.444509, -65.450160, -65.425363),
+  lat = c(18.102241,  18.090845, 18.108360)
+)
+
+sites_vqs <- st_as_sf(sites, coords = c("lon", "lat"), crs = 4326)
+
+map_vqs + 
+  geom_sf(data = sites_vqs, color = "blue", size = 2) +
+  ggrepel::geom_text_repel(
+    data = sites_sf,
+    aes(geometry = geometry, label = site),
+    stat = "sf_coordinates"
+  ) +
+  coord_sf(
+    xlim = c(-65.6, -65.25),  # adjust as needed
+    ylim = c(18.06, 18.18),   # adjust as needed
+    expand = FALSE
+  ) 
+
+
+### clean data 
+### making bay substrate = sandy, red mangrove = mangrove 
+library(plyr)
+cyst_meta <- transform(cyst_meta,
+                Substrate=revalue(Substrate,c("red mangrove"="mangrove")))
+cyst_meta <- transform(cyst_meta,
+                       Substrate=revalue(Substrate,c("bay"="sandy")))
+cyst_meta <- cyst_meta %>% filter_at(vars(Substrate),all_vars(!is.na(.)))
+cyst_meta$Substrate # looks good, only 3 substrates (mangrove, sandy, seagrass) and no NAs
+
+##### use ggpubr for better figures with stats included 
+library(ggpubr)
+
+# box plot of cysts by site 
+# Change outline colors by groups: dose
+# Use custom color palette
+# Add jitter points and change the shape by groups
+
+# check site groups
+cyst_meta$site
+
+c1 <- ggboxplot(cyst_meta, x = "site", y = "cells.mL",
+               color = "black", fill = "site") +
+  scale_fill_viridis(discrete = TRUE, alpha = 0.7) +
+  theme_minimal() +
+  theme(
+    legend.position = "none"
+  ) +
+  ylab("Abundance of Cysts (cells/mL)") +
+  xlab("") 
+c1
+
+# Add p-values comparing groups
+# Specify the comparisons you want
+my_comps <- list( c("Mosquito Bay", "Half Moon Bay"), c("Half Moon Bay", "Puerto Ferro"), c("Mosquito Bay", "Puerto Ferro") ) # specific comparisons
+# test normality 
+shapiro.test(cyst_meta$cells.mL) # not normal , use non parametric 
+c1 + stat_compare_means(comparisons = my_comps, method = "wilcox.test")+ # Add pairwise comparisons p-value
+  stat_compare_means(label.y = 4000, label.x = "Mosquito Bay", method = "kruskal.test")                   # Add global p-value
+
+# i think the bar plot version is worse because of the variability and non normal distribution of data 
+#bar plot version 
+c1.b <- ggplot(cyst_means, aes(x = site, y = mean_cells,
+                               fill = site), colour = "black")+
+  geom_bar(stat = "identity", position = "dodge", width = 0.7) +
+  geom_errorbar(colour = "black", ymin = (cyst_means$mean_cells - cyst_means$se_cells), ymax = (cyst_means$mean_cells + cyst_means$se_cells), position = "dodge", width = 0.7) +
+  scale_fill_viridis(discrete = TRUE, alpha = 0.7) +
+  theme_minimal() +
+  theme(
+    legend.position = "none"
+  ) +
+  ylab("Abundance of Cysts (cells/mL)") +
+  xlab("")  +
+  ylim(0,4500)
+c1.b
+
+# Add p-values comparing groups
+# Specify the comparisons you want
+my_comps <- list( c("Mosquito Bay", "Half Moon Bay"), c("Half Moon Bay", "Puerto Ferro"), c("Mosquito Bay", "Puerto Ferro") ) # specific comparisons
+# test normality 
+shapiro.test(cyst_meta$cells.mL) # not normal , use non parametric 
+c1.b + # stat_compare_means(comparisons = my_comps, method = "wilcox.test") + # Add pairwise comparisons p-value
+  stat_compare_means(label.y = 4000, label.x = "Mosquito Bay", method = "kruskal.test")                   # Add global p-value
+
+# cysts by site, substrate 
+
+c2 <- ggboxplot(cyst_meta, x = "Substrate", y = "cells.mL",
+                color = "black", fill = "Substrate", facet.by = "site") +
+  stat_summary(fun=mean, geom="point", shape=8, size=3, color="red", fill="black") + # add mean 
+  scale_fill_viridis(discrete = TRUE, alpha = 0.7) +
+  theme(
+    legend.position = "none" ,
+    axis.text.x = element_text(angle = 45, hjust = 1)
+  ) +
+  ylab("Abundance of Cysts (cells/mL)") +
+  xlab("Substrate") 
+c2
+
+# Add p-values comparing groups
+compare_means(cells.mL ~ Substrate, data = cyst_meta, 
+              group.by = "site")
+# Specify the comparisons you want
+my_comps2 <- list( c("mangrove", "sandy"), c("mangrove", "seagrass"), c("sandy", "seagrass") ) # specific comparisons
+
+# method one of adding stats # stat_compare_means
+c2 + 
+  stat_compare_means(label.y = 4500, label = "p.format") + 
+  stat_compare_means(
+    aes(label = after_stat(p.format)),
+    comparisons = my_comps2,
+    method = "wilcox.test"
+  )
+# method 2 of adding stats   # geom_pwc
+c2 +
+  geom_pwc(method = "wilcox_test", label = "p = {p} {p.signif}")
+
+#bar plot version 
+c2.b <- ggplot(cyst_sub_means, aes(x = site, y = mean_cells,
+                               fill = Substrate), colour = "black")+
+  geom_bar(stat = "identity", position = "dodge", width = 0.7) +
+  geom_errorbar(colour = "black", ymin = (cyst_sub_means$mean_cells - cyst_sub_means$se_cells), ymax = (cyst_sub_means$mean_cells + cyst_sub_means$se_cells), position = "dodge", width = 0.7) +
+  scale_fill_viridis(discrete = TRUE, alpha = 0.7) +
+  theme_minimal() +
+  theme(
+    legend.position = "none"
+  ) +
+  ylab("Abundance of Cysts (cells/mL)") +
+  xlab("")
+c2.b
+
+
+# test normality 
+shapiro.test(cyst_meta$cells.mL) # not normal , use non parametric 
+c2.b + stat_compare_means(label = "p.format")    # Use only p.format as label. Remove method name.    
+
+# I want to do a verson with just the substrate, no sep by site 
+
+# cysts by substrate 
+
+c3 <- ggboxplot(cyst_meta, x = "Substrate", y = "cells.mL",
+                color = "black", fill = "Substrate") +
+  stat_summary(fun=mean, geom="point", shape=8, size=3, color="red", fill="black") + # add mean 
+  scale_fill_viridis(discrete = TRUE, alpha = 0.7) +
+  theme(
+    legend.position = "none" 
+  ) +
+  ylab("Abundance of Cysts (cells/mL)")
+c3
+c3 + 
+  stat_compare_means(label.y = 5000, label = "p.format") + 
+  stat_compare_means(
+    aes(label = after_stat(p.format)),
+    comparisons = my_comps2,
+    method = "wilcox.test"
+  )
+
+
+### new water column 
+# clean data 
+### making bay substrate = sandy, red mangrove = mangrove 
+library(plyr)
+pyro_meta <- transform(pyro_water_meta,
+                       substrate=revalue(substrate,c("bay"="sandy")))
+pyro_meta <- transform(pyro_meta,
+                       substrate=revalue(substrate,c("outside bay"="sandy")))
+pyro_meta <- transform(pyro_meta,
+                       substrate=revalue(substrate,c("test"="sandy")))
+pyro_meta <- pyro_meta %>%
+  mutate(substrate = na_if(substrate, ""))
+pyro_meta <- pyro_meta %>% filter_at(vars(substrate),all_vars(!is.na(.)))
+
+pyro_meta$substrate # looks good, only 4 substrates (mangrove, sandy, seagrass, sargassum (could change to sandy if needed)) and no NAs
+pyro_meta <- transform(pyro_meta,
+                       substrate=revalue(substrate,c("sargassum"="sandy"))) # not enough reps, just meant floating sargassum 
+
+# Plot by site
+
+p1 <- ggplot(pyro_meta, aes(x=site, y=cells.mL,  fill = site), colour = "black") +
+  geom_boxplot() +
+  stat_summary(fun=mean, geom="point", shape=8, size=3, color="red", fill="black") + # add mean 
+  scale_fill_viridis(discrete = TRUE, alpha=0.6) +
+  theme_minimal() +
+  theme(
+    legend.position="none"
+  ) +
+  xlab("") +
+  ylab("Pyrodinium water column abundance (cells/mL)") 
+p1
+
+# test normality 
+shapiro.test(pyro_meta$cells.mL) # not normal , use non parametric 
+
+# comparisons 
+my_comps <- list( c("Mosquito Bay", "Half Moon Bay"), c("Half Moon Bay", "Puerto Ferro"), c("Mosquito Bay", "Puerto Ferro") ) # specific comparisons
+
+p1 + stat_compare_means(comparisons = my_comps, method = "wilcox.test")+ # Add pairwise comparisons p-value
+  stat_compare_means(label.y = 350)                   # Add global p-value
+
+### now by site, substrate 
+
+p2 <- ggboxplot(pyro_meta, x = "substrate", y = "cells.mL",
+                color = "black", fill = "substrate", facet.by = "site") +
+  stat_summary(fun=mean, geom="point", shape=8, size=3, color="red", fill="black") + # add mean 
+  scale_fill_viridis(discrete = TRUE, alpha = 0.7) +
+  theme(
+    legend.position = "none" ,
+    axis.text.x = element_text(angle = 45, hjust = 1)
+  ) +
+  ylab("Pyrodinium water column abundance (cells/mL)") +
+  xlab("Substrate") 
+p2
+
+# Add p-values comparing groups
+compare_means(cells.mL ~ substrate, data = pyro_meta, 
+              group.by = "site")
+
+# Specify the comparisons you want
+my_comps2 <- list( c("mangrove", "sandy"), c("mangrove", "seagrass"), c("sandy", "seagrass") ) # specific comparisons
+
+# method one of adding stats # stat_compare_means
+p2 + 
+  stat_compare_means(label.y = 375, label = "p.format") + 
+  stat_compare_means(
+    aes(label = after_stat(p.format)),
+    comparisons = my_comps2,
+    method = "wilcox.test"
+  )
 
