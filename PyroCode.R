@@ -369,20 +369,27 @@ map_pr
 
 # add san juan for talk fun and media luna and mosquito bay 
 sites <- data.frame(
-  site = c("Mosquito Bay", "PSA Meeting", "Media Luna Bay"),
-  lon = c(-65.444509, -66.077795, -65.450160),
-  lat = c(18.102241, 18.369389, 18.090845)
+  site = c("Mosquito Bay", "You are here!", "Media Luna Bay", "Puerto Ferro"),
+  lon = c(-65.444509, -66.077795, -65.450160,  -65.425363),
+  lat = c(18.102241, 18.369389, 18.090845, 18.108360)
 )
 
 sites_sf <- st_as_sf(sites, coords = c("lon", "lat"), crs = 4326)
 
 map_pr + 
-  geom_sf(data = sites_sf, color = "blue", size = 2) +
+  geom_sf(data = sites_sf, color = "aquamarine", size = 5, alpha = 0.2) +
   ggrepel::geom_text_repel(
     data = sites_sf,
     aes(geometry = geometry, label = site),
     stat = "sf_coordinates"
-  )
+  ) +
+  coord_sf(
+    xlim = c(-67.4, -65.25),  # adjust as needed
+    ylim = c(17.9, 18.7),   # adjust as needed
+    expand = FALSE
+  ) +
+  ylab("") +
+  xlab("")
 
 # zoom on on vqs 
 map_vqs <- ggplot(data = pr_sf) +
@@ -396,7 +403,7 @@ map_vqs <- ggplot(data = pr_sf) +
 
 map_vqs
 
-# add media luna and mosquito bay 
+# add media luna and mosquito bay and puerto ferro
 sites <- data.frame(
   site = c("Mosquito Bay", "Media Luna Bay", "Puerto Ferro"),
   lon = c(-65.444509, -65.450160, -65.425363),
@@ -406,18 +413,74 @@ sites <- data.frame(
 sites_vqs <- st_as_sf(sites, coords = c("lon", "lat"), crs = 4326)
 
 map_vqs + 
-  geom_sf(data = sites_vqs, color = "blue", size = 2) +
+  geom_sf(data = sites_vqs, color = "aquamarine", size = 5, alpha= 0.2) +
   ggrepel::geom_text_repel(
     data = sites_sf,
     aes(geometry = geometry, label = site),
-    stat = "sf_coordinates"
+    stat = "sf_coordinates", 
+    size = 5,  # adjust for readability
+    min.segment.length = 0, # draw a line
+    box.padding = 0.5,      # space around text box
+    point.padding = 0.5,    # space around point
+    max.overlaps = Inf      # don't limit labels
   ) +
   coord_sf(
     xlim = c(-65.6, -65.25),  # adjust as needed
     ylim = c(18.06, 18.18),   # adjust as needed
     expand = FALSE
-  ) 
+  ) +
+  ylab("") +
+  xlab("")
 
+### make a make with the three bio bays on PR 
+sites_bio <- data.frame(
+  site = c("Mosquito Bay", "You are here!", "Laguna Grande", "La Parguera"),
+  lon = c(-65.444509, -66.077795, -65.623343,  -67.015497),
+  lat = c(18.102241, 18.369389, 18.377429, 17.972514)
+)
+
+sites_sf2 <- st_as_sf(sites_bio, coords = c("lon", "lat"), crs = 4326)
+
+# map pr bio bays 
+map_bio <- ggplot(data = pr_sf) +
+  geom_sf(fill = "#A9A9A9", color = "white") +
+  theme_minimal()
+
+map_bio + 
+  geom_sf(data = sites_sf2, color = "aquamarine", size = 5, alpha = 0.2) +
+  ggrepel::geom_text_repel(
+    data = sites_sf2,
+    aes(geometry = geometry, label = site),
+    stat = "sf_coordinates"
+  ) +
+  coord_sf(
+    xlim = c(-67.4, -65.25),  # adjust as needed
+    ylim = c(17.9, 18.7),   # adjust as needed
+    expand = FALSE
+  ) +
+  ylab("") +
+  xlab("")
+
+# tiny vqs map 
+# colors to go wiht figures #84618E #72B3B1 #FEEE73
+map_vqs + 
+  geom_sf(data = sites_vqs, color = "black", fill = c("#84618E", "#72B3B1", "#FEEE73"), stroke = 1.2, shape = 21, size = 6, alpha = 1) +
+  ggrepel::geom_text_repel(
+    data = sites_vqs,
+    aes(geometry = geometry, label = site),
+    stat = "sf_coordinates",
+    size = 5,  # adjust for readability
+    box.padding = 0.5,      # space around text box
+    point.padding = 0.5,    # space around point
+    max.overlaps = Inf      # don't limit labels
+  ) +
+  coord_sf(
+    xlim = c(-65.415, -65.46),  # adjust as needed
+    ylim = c(18.085, 18.115),   # adjust as needed
+    expand = FALSE
+  ) +
+  ylab("") +
+  xlab("")
 
 ### clean data 
 ### making bay substrate = sandy, red mangrove = mangrove 
@@ -437,13 +500,21 @@ library(ggpubr)
 # Use custom color palette
 # Add jitter points and change the shape by groups
 
+# rename from half moon bay to media luna bay 
+cyst_meta <- cyst_meta %>%
+  mutate(site = case_when(
+    site == "Half Moon Bay" ~ "Media Luna Bay",
+    TRUE ~ site
+  ))
 # check site groups
 cyst_meta$site
 
 c1 <- ggboxplot(cyst_meta, x = "site", y = "cells.mL",
                color = "black", fill = "site") +
   scale_fill_viridis(discrete = TRUE, alpha = 0.7) +
-  theme_minimal() +
+  
+ #  stat_summary(fun=mean, geom="point", shape=8, size=3, color="red", fill="black") + # add mean 
+  theme_minimal(base_size = 16) +
   theme(
     legend.position = "none"
   ) +
@@ -453,7 +524,7 @@ c1
 
 # Add p-values comparing groups
 # Specify the comparisons you want
-my_comps <- list( c("Mosquito Bay", "Half Moon Bay"), c("Half Moon Bay", "Puerto Ferro"), c("Mosquito Bay", "Puerto Ferro") ) # specific comparisons
+my_comps <- list( c("Mosquito Bay", "Media Luna Bay"), c("Media Luna Bay", "Puerto Ferro"), c("Mosquito Bay", "Puerto Ferro") ) # specific comparisons
 # test normality 
 shapiro.test(cyst_meta$cells.mL) # not normal , use non parametric 
 c1 + stat_compare_means(comparisons = my_comps, method = "wilcox.test")+ # Add pairwise comparisons p-value
@@ -501,7 +572,7 @@ c2
 compare_means(cells.mL ~ Substrate, data = cyst_meta, 
               group.by = "site")
 # Specify the comparisons you want
-my_comps2 <- list( c("mangrove", "sandy"), c("mangrove", "seagrass"), c("sandy", "seagrass") ) # specific comparisons
+my_comps2 <- list( c("Mangrove", "Sand"), c("Mangrove", "Seagrass"), c("Sand", "Seagrass") ) # specific comparisons
 
 # method one of adding stats # stat_compare_means
 c2 + 
@@ -536,19 +607,31 @@ c2.b + stat_compare_means(label = "p.format")    # Use only p.format as label. R
 
 # I want to do a verson with just the substrate, no sep by site 
 
-# cysts by substrate 
+# rename sandy to sand 
+cyst_meta <- transform(cyst_meta,
+                       Substrate=revalue(Substrate,c("sandy"="Sand")))
+cyst_meta <- transform(cyst_meta,
+                       Substrate=revalue(Substrate,c("mangrove"="Mangrove")))
+cyst_meta <- transform(cyst_meta,
+                       Substrate=revalue(Substrate,c("seagrass"="Seagrass")))
+# reorder x axis 
+cyst_meta$Substrate <- factor(cyst_meta$Substrate, levels = c("Sand", "Mangrove", "Seagrass"))
 
+# cysts by substrate 
+colors3 <- c("yellow3", "brown4", "green4") # define colors for fill to be more intuitively chosen 
 c3 <- ggboxplot(cyst_meta, x = "Substrate", y = "cells.mL",
                 color = "black", fill = "Substrate") +
-  stat_summary(fun=mean, geom="point", shape=8, size=3, color="red", fill="black") + # add mean 
-  scale_fill_viridis(discrete = TRUE, alpha = 0.7) +
-  theme(
+ #  stat_summary(fun=mean, geom="point", shape=8, size=3, color="red", fill="black") + # add mean 
+  scale_fill_manual(values = colors3) +
+  theme_minimal(base_size = 16) +
+  theme( 
     legend.position = "none" 
   ) +
-  ylab("Abundance of Cysts (cells/mL)")
+  ylab("Abundance of Cysts (cells/mL)") +
+  xlab("")
 c3
 c3 + 
-  stat_compare_means(label.y = 5000, label = "p.format") + 
+  stat_compare_means(label.y = 5000) + 
   stat_compare_means(
     aes(label = after_stat(p.format)),
     comparisons = my_comps2,
@@ -574,13 +657,22 @@ pyro_meta$substrate # looks good, only 4 substrates (mangrove, sandy, seagrass, 
 pyro_meta <- transform(pyro_meta,
                        substrate=revalue(substrate,c("sargassum"="sandy"))) # not enough reps, just meant floating sargassum 
 
+# rename from half moon bay to media luna bay 
+pyro_meta <- pyro_meta %>%
+  mutate(site = case_when(
+    site == "Half Moon Bay" ~ "Media Luna Bay",
+    TRUE ~ site
+  ))
+# reorder x axis 
+pyro_meta$site <- factor(pyro_meta$site, levels = c("Mosquito Bay", "Media Luna Bay", "Puerto Ferro"))
+
 # Plot by site
 
 p1 <- ggplot(pyro_meta, aes(x=site, y=cells.mL,  fill = site), colour = "black") +
   geom_boxplot() +
-  stat_summary(fun=mean, geom="point", shape=8, size=3, color="red", fill="black") + # add mean 
+  # stat_summary(fun=mean, geom="point", shape=8, size=3, color="red", fill="black") + # add mean 
   scale_fill_viridis(discrete = TRUE, alpha=0.6) +
-  theme_minimal() +
+  theme_minimal(base_size = 16) +
   theme(
     legend.position="none"
   ) +
@@ -588,11 +680,14 @@ p1 <- ggplot(pyro_meta, aes(x=site, y=cells.mL,  fill = site), colour = "black")
   ylab("Pyrodinium water column abundance (cells/mL)") 
 p1
 
+# get sample sizes 
+table(pyro_meta$site)
+
 # test normality 
 shapiro.test(pyro_meta$cells.mL) # not normal , use non parametric 
 
 # comparisons 
-my_comps <- list( c("Mosquito Bay", "Half Moon Bay"), c("Half Moon Bay", "Puerto Ferro"), c("Mosquito Bay", "Puerto Ferro") ) # specific comparisons
+my_comps <- list( c("Mosquito Bay", "Media Luna Bay"), c("Media Luna Bay", "Puerto Ferro"), c("Mosquito Bay", "Puerto Ferro") ) # specific comparisons
 
 p1 + stat_compare_means(comparisons = my_comps, method = "wilcox.test")+ # Add pairwise comparisons p-value
   stat_compare_means(label.y = 350)                   # Add global p-value
@@ -626,4 +721,5 @@ p2 +
     comparisons = my_comps2,
     method = "wilcox.test"
   )
+
 
