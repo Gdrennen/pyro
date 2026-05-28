@@ -2,7 +2,7 @@
 # By Genevieve Dallmeyer-Drennen
 # the purpose of this script is to analyze the pyrodinium data 
 # July 17th, 2025
-###hello 
+
 
 # necessary libraries
 library(dplyr)
@@ -723,5 +723,16 @@ p2 +
     comparisons = my_comps2,
     method = "wilcox.test"
   )
+
+
+
+
+######### new code from may 28th 2026
+# load cleaned new data 
+clean_pyro <- read.csv("~/Downloads/clean_pyro_water_20260526 - Sheet1.csv")
+
+# plot water pyro 
+# events_per_mL is the important count column 
+
 
 
