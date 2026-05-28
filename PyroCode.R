@@ -2,6 +2,7 @@
 # By Genevieve Dallmeyer-Drennen
 # the purpose of this script is to analyze the pyrodinium data 
 # July 17th, 2025
+###hello 
 
 # necessary libraries
 library(dplyr)
@@ -676,6 +677,7 @@ p1 <- ggplot(pyro_meta, aes(x=site, y=cells.mL,  fill = site), colour = "black")
   theme(
     legend.position="none"
   ) +
+  theme(panel.grid.major = element_blank(), panel.grid.minor = element_blank()) +
   xlab("") +
   ylab("Pyrodinium water column abundance (cells/mL)") 
 p1
