@@ -725,8 +725,6 @@ p2 +
   )
 
 
-
-
 ######### new code from may 28th 2026
 # load cleaned new data 
 clean_pyro <- read.csv("~/Downloads/clean_pyro_water_20260526 - Sheet1.csv")
@@ -734,5 +732,68 @@ clean_pyro <- read.csv("~/Downloads/clean_pyro_water_20260526 - Sheet1.csv")
 # plot water pyro 
 # events_per_mL is the important count column 
 
+pyro_water <- clean_pyro %>%
+  filter(type == "water")
+
+# mean of events per ml by bay , month 
+# create std error formula 
+std <- function(x) sd(x)/sqrt(length(x))
+
+pyro_w_sum <- pyro_water %>%
+  group_by(Location, month) %>%
+  mutate(
+    mean_w = mean(Events_per_mL),
+    std_w = std(Events_per_mL)
+  )
+
+ 
+pyro_w_gg <- ggplot( pyro_w_sum, aes(x = Location, y= mean_w)) +
+  geom_bar(stat = "identity", position = "identity") + 
+  geom_errorbar(aes(ymax = c(mean_w + std_w), ymin = c(mean_w - std_w)), width = 0.4) +
+  facet_grid(~ month) +
+  theme_minimal()
+
+pyro_w_gg
 
 
+# repeat with sediments 
+# events_per_mL is the important count column 
+
+pyro_sed <- clean_pyro %>%
+  filter(type == "sediment")
+
+# mean of events per ml by bay , month 
+
+pyro_s_sum <- pyro_sed %>%
+  group_by(Location, month) %>%
+  mutate(
+    mean_s = mean(Events_per_mL),
+    std_s = std(Events_per_mL)
+  )
+
+
+pyro_s_gg <- ggplot( pyro_s_sum, aes(x = Location, y= mean_s)) +
+  geom_bar(stat = "identity", position = "identity") + 
+  geom_errorbar(aes(ymax = c(mean_s+ std_s), ymin = c(mean_s - std_s)), width = 0.4) +
+  facet_grid( ~ month) +
+  theme_minimal()
+
+pyro_s_gg
+
+
+# split these by substrate 
+pyro_sub <- pyro_sed %>%
+  group_by(Location, month, substrate) %>%
+  mutate(mean_sub = mean(Events_per_mL),
+         std_sub = std(Events_per_mL))
+
+#plot
+pyro_s_gg <- ggplot( pyro_sub, aes(x = substrate, y= mean_sub)) +
+  geom_bar(stat = "identity", position = "identity") + 
+  geom_errorbar(aes(ymax = c(mean_sub+ std_sub), ymin = c(mean_sub - std_sub)), width = 0.4) +
+  facet_grid( ~ Location) +
+  theme_minimal()
+
+pyro_s_gg
+
+# reduce all the seagrasses to one substrate type 
