@@ -727,29 +727,30 @@ p2 +
 
 ######### new code from may 28th 2026
 # load cleaned new data 
-clean_pyro <- read.csv("~/Downloads/clean_pyro_water_20260526 - Sheet1.csv")
+clean_pyro <-read.csv("~/Documents/ReichLab/summer26/clean_pyro_20260526 .csv")
 
 # plot water pyro 
 # events_per_mL is the important count column 
 
 pyro_water <- clean_pyro %>%
-  filter(type == "water")
+  filter(type == "w")
 
 # mean of events per ml by bay , month 
 # create std error formula 
 std <- function(x) sd(x)/sqrt(length(x))
 
 pyro_w_sum <- pyro_water %>%
-  group_by(Location, month) %>%
+  group_by(site, month, benthos.rep) %>%
   mutate(
-    mean_w = mean(Events_per_mL),
-    std_w = std(Events_per_mL)
+    mean_w = mean(cells_mL_EG),
+    std_w = std(cells_mL_EG)
   )
 
  
-pyro_w_gg <- ggplot( pyro_w_sum, aes(x = Location, y= mean_w)) +
+pyro_w_gg <- ggplot( pyro_w_sum, aes(x = site, y= mean_w)) +
   geom_bar(stat = "identity", position = "identity") + 
   geom_errorbar(aes(ymax = c(mean_w + std_w), ymin = c(mean_w - std_w)), width = 0.4) +
+  scale_y_continuous(limits=c(0,6000)) + #otherwise it removes alot of samples, now only removing gz
   facet_grid(~ month) +
   theme_minimal()
 
@@ -760,7 +761,7 @@ pyro_w_gg
 # events_per_mL is the important count column 
 
 pyro_sed <- clean_pyro %>%
-  filter(type == "sediment")
+  filter(type == "s")
 
 # mean of events per ml by bay , month 
 
@@ -797,3 +798,28 @@ pyro_s_gg <- ggplot( pyro_sub, aes(x = substrate, y= mean_sub)) +
 pyro_s_gg
 
 # reduce all the seagrasses to one substrate type 
+
+
+
+
+###### map study sites 
+# load packages
+library(tidyverse)
+library(sf)
+library(mapview)
+
+# load data with coordinates of sampling locations
+metadata_2026 <- read.csv("~/Documents/ReichLab/summer26/pyro_summer26/Vieques_field_data_2026.csv")
+# clean to remove the one 
+
+# plot 
+mapview(metadata_2026, xcol = "Longitude_W", ycol = "Latitude_N", grid = FALSE)
+
+vqs_sf <- st_as_sf(metadata_2026, coords = c("Longitude_W", "Latitude_N"),  crs = 4326)
+
+
+# check map types 
+mapviewGetOption("basemaps")
+# mapview(sbux_sf)
+vqs_map <- mapview(vqs_sf, zcol = "Day_or_Night" ,map.type = "OpenTopoMap"  ,color = c("yellow", "purple")) 
+vqs_map
