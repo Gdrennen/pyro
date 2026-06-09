@@ -727,53 +727,73 @@ p2 +
 
 ######### new code from may 28th 2026
 # load cleaned new data 
-clean_pyro <-read.csv("~/Documents/ReichLab/summer26/clean_pyro_20260526 .csv")
+pyro_ <- read.csv("~/Downloads/pyro_20260526 - data (3).csv") # new pyro GDD
+clean_pyro <- pyro_
+#clean_pyro <-read.csv("~/Documents/ReichLab/summer26/clean_pyro_20260526 .csv")
 
 # plot water pyro 
 # events_per_mL is the important count column 
 
 pyro_water <- clean_pyro %>%
-  filter(type == "w")
+  filter(type == "w") 
+pyro_water1 <- pyro_water[!is.na(pyro_water$cells_mL_GDD), ]
 
 # mean of events per ml by bay , month 
 # create std error formula 
 std <- function(x) sd(x)/sqrt(length(x))
 
-pyro_w_sum <- pyro_water %>%
-  group_by(site, month, benthos.rep) %>%
+pyro_w_sum <- pyro_water1 %>%
+  group_by(site, month) %>%
   mutate(
-    mean_w = mean(cells_mL_EG),
-    std_w = std(cells_mL_EG)
+    mean_w = mean(cells_mL_GDD),
+    std_w = std(cells_mL_GDD),
+    na.rm = TRUE
   )
 
  
 pyro_w_gg <- ggplot( pyro_w_sum, aes(x = site, y= mean_w)) +
   geom_bar(stat = "identity", position = "identity") + 
-  geom_errorbar(aes(ymax = c(mean_w + std_w), ymin = c(mean_w - std_w)), width = 0.4) +
-  scale_y_continuous(limits=c(0,6000)) + #otherwise it removes alot of samples, now only removing gz
+  geom_errorbar(aes(ymax = c(mean_w + std_w), ymin = c(mean_w - std_w)), width = 0.4, stat = "identity", position = "identity") +
+  scale_y_continuous(limits=c(0,115)) + #otherwise it removes alot of samples, now only removing gz
   facet_grid(~ month) +
   theme_minimal()
 
 pyro_w_gg
 
+## try again with box plot of GDD values 
+
+pyro_w_box <- ggplot(pyro_w_sum, aes(x=site, y = cells_mL_GDD)) +
+  geom_boxplot() +
+  facet_grid(~month) +
+  theme_minimal()
+
+pyro_w_box
+
+# compare with EG values 
+
+pyro_w_box2 <- ggplot(pyro_w_sum, aes(x=site, y = cells_mL_EG)) +
+  geom_boxplot() +
+  facet_grid(~month) +
+  theme_minimal() 
+pyro_w_box2
 
 # repeat with sediments 
 # events_per_mL is the important count column 
 
 pyro_sed <- clean_pyro %>%
   filter(type == "s")
-
+pyro_sed1 <- pyro_sed[!is.na(pyro_sed$cells_mL_GDD ), ]
 # mean of events per ml by bay , month 
 
-pyro_s_sum <- pyro_sed %>%
-  group_by(Location, month) %>%
+pyro_s_sum <- pyro_sed1 %>%
+  group_by(site, month) %>%
   mutate(
-    mean_s = mean(Events_per_mL),
-    std_s = std(Events_per_mL)
+    mean_s = mean(cells_mL_GDD),
+    std_s = std(cells_mL_GDD)
   )
 
 
-pyro_s_gg <- ggplot( pyro_s_sum, aes(x = Location, y= mean_s)) +
+pyro_s_gg <- ggplot( pyro_s_sum, aes(x = site, y= mean_s)) +
   geom_bar(stat = "identity", position = "identity") + 
   geom_errorbar(aes(ymax = c(mean_s+ std_s), ymin = c(mean_s - std_s)), width = 0.4) +
   facet_grid( ~ month) +
@@ -783,21 +803,24 @@ pyro_s_gg
 
 
 # split these by substrate 
-pyro_sub <- pyro_sed %>%
-  group_by(Location, month, substrate) %>%
-  mutate(mean_sub = mean(Events_per_mL),
-         std_sub = std(Events_per_mL))
+pyro_sub <- pyro_sed1 %>%
+  group_by(site, month, benthos_consolidated) %>%
+  mutate(mean_sub = mean(cells_mL_GDD),
+         std_sub = std(cells_mL_GDD))
+
+
 
 #plot
-pyro_s_gg <- ggplot( pyro_sub, aes(x = substrate, y= mean_sub)) +
+pyro_s_gg2 <- ggplot( pyro_sub, aes(x = benthos_consolidated, y= mean_sub)) +
   geom_bar(stat = "identity", position = "identity") + 
   geom_errorbar(aes(ymax = c(mean_sub+ std_sub), ymin = c(mean_sub - std_sub)), width = 0.4) +
-  facet_grid( ~ Location) +
+  facet_grid(month ~ site) +
+  scale_y_continuous(limits=c(0,5000)) +
   theme_minimal()
 
-pyro_s_gg
+pyro_s_gg2
 
-# reduce all the seagrasses to one substrate type 
+
 
 
 
