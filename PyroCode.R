@@ -727,7 +727,7 @@ p2 +
 
 ######### new code from may 28th 2026
 # load cleaned new data 
-pyro_ <- read.csv("~/Downloads/pyro_20260526 - data (3).csv") # new pyro GDD
+pyro_ <- read.csv("~/Downloads/pyro_20260526 - data (1).csv") # new pyro GDD
 clean_pyro <- pyro_
 #clean_pyro <-read.csv("~/Documents/ReichLab/summer26/clean_pyro_20260526 .csv")
 
@@ -788,12 +788,12 @@ pyro_sed1 <- pyro_sed[!is.na(pyro_sed$cells_mL_GDD ), ]
 pyro_s_sum <- pyro_sed1 %>%
   group_by(site, month) %>%
   mutate(
-    mean_s = mean(cells_mL_GDD),
+    mean_s = mean(cells_mL_GDD), # I think the gate emily and i made together are better but don't have the may processed for that 
     std_s = std(cells_mL_GDD)
   )
 
 
-pyro_s_gg <- ggplot( pyro_s_sum, aes(x = site, y= mean_s)) +
+pyro_s_gg <- ggplot( pyro_s_sum, aes(x = site, y= mean_s, fill = month)) +
   geom_bar(stat = "identity", position = "identity") + 
   geom_errorbar(aes(ymax = c(mean_s+ std_s), ymin = c(mean_s - std_s)), width = 0.4) +
   facet_grid( ~ month) +
@@ -811,20 +811,90 @@ pyro_sub <- pyro_sed1 %>%
 
 
 #plot
-pyro_s_gg2 <- ggplot( pyro_sub, aes(x = benthos_consolidated, y= mean_sub)) +
+pyro_s_gg2 <- ggplot( pyro_sub, aes(x = benthos_consolidated, y= mean_sub, fill = site)) +
   geom_bar(stat = "identity", position = "identity") + 
   geom_errorbar(aes(ymax = c(mean_sub+ std_sub), ymin = c(mean_sub - std_sub)), width = 0.4) +
   facet_grid(month ~ site) +
-  scale_y_continuous(limits=c(0,5000)) +
   theme_minimal()
 
 pyro_s_gg2
 
 
+### I want to filter just for may 2026 and look at day v night btwn mb and pf 
+maydfmbpf <- pyro_water %>%
+  filter(month=="may") %>%
+  filter(site %in% c("MB", "PF")) %>%
+  group_by(site, time) %>% # important to restat with time grouping 
+  mutate(
+    mean_w2 = mean(cells_mL_GDD),
+    std_w2 = std(cells_mL_GDD),
+    na.rm = TRUE
+  )
+  
+color2 <- c("yellow1", "purple4")
+nightday <- ggplot(maydfmbpf, aes(x=time, y=mean_w2, fill = time)) +
+  geom_bar(stat = "identity", position = "identity") +
+  geom_errorbar(aes(ymin=c(mean_w2 - std_w2), ymax=c(mean_w2 + std_w2)), width = 0.4) +
+  scale_fill_manual(values = color2) +
+  facet_wrap(~site) +
+  labs(
+    x = "Sampling Time", 
+    y = "P. bahamense cells/mL"
+ ) +
+  theme_minimal()
+nightday
+
+# just may 2026 look at restoration v not restoration 
+mayrestorationMB <- pyro_sed1 %>%
+  filter(month=="may") %>%
+  filter(site %in% c("MB")) %>%
+  group_by(station, time) %>% # important to regroup with station to look at within bay changes 
+  mutate(
+    mean_w3 = mean(cells_mL_GDD),
+    std_w3 = std(cells_mL_GDD),
+    na.rm = TRUE
+  )
+
+restorationlabels <- c("n"="non-restoration site", "y"="restoration site")
+
+mb2026 <- ggplot(mayrestorationMB, aes(x=station, y=mean_w3, fill = benthos_consolidated, colour = kayak_launch.)) +
+  geom_bar(stat = "identity", position = "identity") +
+  geom_errorbar(aes(ymin=c(mean_w3 - std_w3), ymax=c(mean_w3 + std_w3)), width = 0.4) +
+  facet_grid(~restoration., labeller = as_labeller(restorationlabels)) +
+  scale_color_manual(values = c("black", "yellow")) +
+  labs(
+    x = "sampling station (may 2026)",
+    y = "P. bahamense cyst abundance (cells/mL)"
+  )
+
+mb2026 # lots of within bay variation, need to explore with other bays 
+
+# just site no substrates 
+
+# just mb substrates 
+mbsub  <- pyro_sed1 %>%
+  filter(site %in% c("MB")) %>%
+  group_by(month, benthos_consolidated, restoration.) %>% # important to regroup with station to look at within bay changes 
+  mutate(
+    mean_w4 = mean(cells_mL_GDD),
+    std_w4 = std(cells_mL_GDD),
+    na.rm = TRUE
+  )
+
+mbsubs <- ggplot(mbsub, aes(x=benthos_consolidated , y=mean_w4, fill = benthos_consolidated)) +
+  geom_bar(stat = "identity", position = "identity") +
+  geom_errorbar(aes(ymin=c(mean_w4 - std_w4), ymax=c(mean_w4 + std_w4)), width = 0.4) +
+  facet_grid(month~restoration.) +
+  scale_color_manual(values = c("black", "yellow")) +
+  labs(
+    x = "benthic substrate (may 2026)",
+    y = "P. bahamense cyst abundance (cells/mL)"
+  )
+
+mbsubs
 
 
-
-
+  
 ###### map study sites 
 # load packages
 library(tidyverse)
