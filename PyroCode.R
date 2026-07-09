@@ -727,7 +727,7 @@ p2 +
 
 ######### new code from may 28th 2026
 # load cleaned new data 
-pyro_ <- read.csv("~/Downloads/pyro_20260526 - data (1).csv") # new pyro GDD
+pyro_ <- read.csv("~/Downloads/pyro_20260526 - data (6).csv") # new pyro GDD
 clean_pyro <- pyro_
 #clean_pyro <-read.csv("~/Documents/ReichLab/summer26/clean_pyro_20260526 .csv")
 
@@ -743,11 +743,10 @@ pyro_water1 <- pyro_water[!is.na(pyro_water$cells_mL_GDD), ]
 std <- function(x) sd(x)/sqrt(length(x))
 
 pyro_w_sum <- pyro_water1 %>%
-  group_by(site, month) %>%
+  group_by(month, site, new_station) %>%
   mutate(
     mean_w = mean(cells_mL_GDD),
-    std_w = std(cells_mL_GDD),
-    na.rm = TRUE
+    std_w = std(cells_mL_GDD)
   )
 
  
@@ -760,12 +759,40 @@ pyro_w_gg <- ggplot( pyro_w_sum, aes(x = site, y= mean_w)) +
 
 pyro_w_gg
 
+# sampling site, mb 2026
+pyro_w_sums <- pyro_water1 %>%
+  group_by(site, month, new_station) %>%
+  mutate(
+    mean_w = mean(cells_mL_GDD),
+    std_w = std(cells_mL_GDD),
+    na.rm = TRUE
+  )
+
+pyro_w_gg4 <- pyro_w_sums %>%
+  filter(month != 'march' ) %>%
+  filter(site =="MB") %>%
+  ggplot( aes(x = new_station, y= mean_w)) +
+  geom_bar(stat = "identity", position = "identity") + 
+  geom_errorbar(aes(ymax = c(mean_w + std_w), ymin = c(mean_w - std_w)), width = 0.4, stat = "identity", position = "identity") +
+  scale_y_continuous(limits=c(0,500)) + #otherwise it removes alot of samples, now only removing gz
+  theme_minimal() +
+  labs(
+    x = "Station, mb", 
+    y = "P. bahamense water column abundance (cells/mL)"
+  ) +
+  facet_grid(~month)
+
+pyro_w_gg4
+
 ## try again with box plot of GDD values 
 
 pyro_w_box <- ggplot(pyro_w_sum, aes(x=site, y = cells_mL_GDD)) +
-  geom_boxplot() +
+  geom_boxplot(aes(fill = month)) +
   facet_grid(~month) +
-  theme_minimal()
+  labs(
+    y = "P. bahamense abundance (water column, cells/mL)",
+    x = "Bay"
+  ) 
 
 pyro_w_box
 
@@ -774,7 +801,7 @@ pyro_w_box
 pyro_w_box2 <- ggplot(pyro_w_sum, aes(x=site, y = cells_mL_EG)) +
   geom_boxplot() +
   facet_grid(~month) +
-  theme_minimal() 
+  theme_minimal()
 pyro_w_box2
 
 # repeat with sediments 
@@ -797,7 +824,8 @@ pyro_s_gg <- ggplot( pyro_s_sum, aes(x = site, y= mean_s, fill = month)) +
   geom_bar(stat = "identity", position = "identity") + 
   geom_errorbar(aes(ymax = c(mean_s+ std_s), ymin = c(mean_s - std_s)), width = 0.4) +
   facet_grid( ~ month) +
-  theme_minimal()
+  theme_minimal() 
+
 
 pyro_s_gg
 
@@ -815,7 +843,11 @@ pyro_s_gg2 <- ggplot( pyro_sub, aes(x = benthos_consolidated, y= mean_sub, fill 
   geom_bar(stat = "identity", position = "identity") + 
   geom_errorbar(aes(ymax = c(mean_sub+ std_sub), ymin = c(mean_sub - std_sub)), width = 0.4) +
   facet_grid(month ~ site) +
-  theme_minimal()
+  theme_minimal()+
+  labs(
+    x = "benthos type",
+    y = "P. bahamense cyst abundance (cells/mL)"
+  )
 
 pyro_s_gg2
 
@@ -857,13 +889,13 @@ mayrestorationMB <- pyro_sed1 %>%
 
 restorationlabels <- c("n"="non-restoration site", "y"="restoration site")
 
-mb2026 <- ggplot(mayrestorationMB, aes(x=station, y=mean_w3, fill = benthos_consolidated, colour = kayak_launch.)) +
+mb2026 <- ggplot(mayrestorationMB, aes(x=station, y=mean_w3, fill = kayak_launch.)) +
   geom_bar(stat = "identity", position = "identity") +
   geom_errorbar(aes(ymin=c(mean_w3 - std_w3), ymax=c(mean_w3 + std_w3)), width = 0.4) +
-  facet_grid(~restoration., labeller = as_labeller(restorationlabels)) +
-  scale_color_manual(values = c("black", "yellow")) +
+  # facet_grid(~restoration., labeller = as_labeller(restorationlabels)) +
+  scale_fill_manual(values = c("black", "yellow")) +
   labs(
-    x = "sampling station (may 2026)",
+    x = "MB sampling station (may 2026)",
     y = "P. bahamense cyst abundance (cells/mL)"
   )
 
@@ -881,11 +913,13 @@ mbsub  <- pyro_sed1 %>%
     na.rm = TRUE
   )
 
-mbsubs <- ggplot(mbsub, aes(x=benthos_consolidated , y=mean_w4, fill = benthos_consolidated)) +
+mbsubs <- mbsub %>%
+  filter(month == "may") %>%
+  ggplot( aes(x=benthos_consolidated , y=mean_w4, fill = benthos_consolidated)) +
   geom_bar(stat = "identity", position = "identity") +
   geom_errorbar(aes(ymin=c(mean_w4 - std_w4), ymax=c(mean_w4 + std_w4)), width = 0.4) +
   facet_grid(month~restoration.) +
-  scale_color_manual(values = c("black", "yellow")) +
+  scale_fill_manual(values = c("darkgreen", "lightgreen", "tan")) +
   labs(
     x = "benthic substrate (may 2026)",
     y = "P. bahamense cyst abundance (cells/mL)"
@@ -894,7 +928,212 @@ mbsubs <- ggplot(mbsub, aes(x=benthos_consolidated , y=mean_w4, fill = benthos_c
 mbsubs
 
 
-  
+
+####### JULY 9th coding 
+
+# load cleaned new data 
+pyro_ <- read.csv("~/Downloads/pyro_20260526 - data (7).csv") # new pyro GDD
+clean_pyro <- pyro_
+#clean_pyro <-read.csv("~/Documents/ReichLab/summer26/clean_pyro_20260526 .csv")
+
+# plot water pyro 
+
+pyro_water <- clean_pyro %>%
+  filter(type == "w") 
+pyro_water1 <- pyro_water[!is.na(pyro_water$cells_mL_GDD), ]
+
+# mean of events per ml by bay , month 
+# create std error formula 
+std <- function(x) sd(x)/sqrt(length(x))
+
+pyro_w_sum <- pyro_water1 %>%
+  group_by(site, new_station) %>%
+  mutate(
+    mean_w = mean(cells_mL_GDD),
+    std_w = std(cells_mL_GDD)
+  )
+
+### First figure: 
+### wc by bay/station 
+pyro_w_gg <- ggplot( pyro_w_sum, aes(x = new_station, y= mean_w, fill = site)) +
+  geom_bar(stat = "identity", position = "identity") + 
+  geom_errorbar(aes(ymax = c(mean_w + std_w), ymin = c(mean_w - std_w)), width = 0.4, stat = "identity", position = "identity") +
+  # scale_y_continuous(limits=c(0,115)) + #otherwise it removes alot of samples, now only removing gz
+  theme_minimal() +
+  facet_grid(~site, scales = "free_x") +
+  labs(
+    x = "Sampling Station", 
+    y = "P. bahamense abundance in the water column (cells/mL)"
+  )
+
+pyro_w_gg
+
+## stat 1: compare water column average by bay and then within bays by station
+# test normality / assumptions
+hist(pyro_water1$cells_mL_GDD)
+shapiro.test(pyro_water1$cells_mL_GDD)
+library(car)
+leveneTest(cells_mL_GDD ~ site, data = pyro_water1)
+
+# assumptions violated so doing non parametric test 
+# Between-site
+kruskal.test(cells_mL_GDD ~ site, data = pyro_water1)
+# data:  cells_mL_GDD by site
+# Kruskal-Wallis chi-squared = 31.188, df = 3, p-value = 7.761e-07 # sig 
+
+# next do wilcox to see which are sig (post-hoc BH)
+pairwise.wilcox.test(pyro_water1$cells_mL_GDD, pyro_water1$site,
+                     p.adjust.method = "BH")
+
+# 
+#    HMB     MB      PF   
+# MB 2.3e-05 -       -    
+# PF 0.013   0.013   -    
+# SB 0.032   6.6e-05 0.410
+# P value adjustment method: BH 
+
+## by site, within station 
+# sun bay - t test because only 2 sites 
+sun <- pyro_water1 %>%
+  filter(site =="SB")
+
+t.test(cells_mL_GDD ~ new_station, data = sun)
+# 	Welch Two Sample t-test
+# data:  cells_mL_GDD by new_station
+# t = -4.4721, df = 45, p-value = 5.209e-05
+# alternative hypothesis: true difference in means between group 1 and group 2 is not equal to 0
+# 95 percent confidence interval:
+#  -13.693903  -5.189474
+# sample estimates:
+#  mean in group 1 mean in group 2 
+# 0.000000        9.441689 
+
+# mosquito bay 
+mos <- pyro_water1 %>%
+  filter(site =="MB")
+
+kruskal.test(cells_mL_GDD ~ new_station, data = mos)
+# Kruskal-Wallis rank sum test
+# data:  cells_mL_GDD by new_station
+# Kruskal-Wallis chi-squared = 8.3831, df = 7, p-value = 0.3
+
+# puerto ferro 
+peu <- pyro_water1 %>%
+  filter(site =="PF")
+
+kruskal.test(cells_mL_GDD ~ new_station, data = peu)
+# Kruskal-Wallis chi-squared = 3.846, df = 5, p-value = 0.5718
+
+# half moon bay 
+hal <- pyro_water1 %>%
+  filter(site =="HMB")
+
+kruskal.test(cells_mL_GDD ~ new_station, data = hal)
+
+# 	Kruskal-Wallis rank sum test
+# data:  cells_mL_GDD by new_station
+# Kruskal-Wallis chi-squared = 2.8827, df = 4, p-value = 0.5777
+
+
+### second figure: 
+### cysts by bay/station 
+pyro_sed <- clean_pyro %>%
+  filter(type == "s") 
+pyro_sed1 <- pyro_sed[!is.na(pyro_sed$cells_mL_GDD), ]
+
+# mean of events per ml by bay , month 
+
+pyro_w_sum1 <- pyro_sed1 %>%
+  group_by(site, new_station) %>%
+  mutate(
+    mean_s = mean(cells_mL_GDD),
+    std_s = std(cells_mL_GDD)
+  )
+
+pyro_s_gg <- ggplot( pyro_w_sum1, aes(x = new_station, y= mean_s, fill = site)) +
+  geom_bar(stat = "identity", position = "identity") + 
+  geom_errorbar(aes(ymax = c(mean_s + std_s), ymin = c(mean_s - std_s)), width = 0.4, stat = "identity", position = "identity") +
+  # scale_y_continuous(limits=c(0,115)) + #otherwise it removes alot of samples, now only removing gz
+  theme_minimal() +
+  facet_grid(~site, scales = "free_x") +
+  labs(
+    x = "Sampling Station", 
+    y = "P. bahamense abundance in the sediments (cells/mL)"
+  )
+
+pyro_s_gg
+
+## stat 1: compare sediment average by bay and then within bays by station
+# test normality / assumptions
+hist(pyro_sed1$cells_mL_GDD)
+shapiro.test(pyro_sed1$cells_mL_GDD)
+leveneTest(cells_mL_GDD ~ site, data = pyro_sed1)
+
+# assumptions violated so doing non parametric test 
+# Between-site
+kruskal.test(cells_mL_GDD ~ site, data = pyro_sed1)
+# data:  cells_mL_GDD by site
+#Kruskal-Wallis chi-squared = 37.08, df = 3, p-value = 4.425e-08 # sig 
+
+# next do wilcox to see which are sig (post-hoc BH)
+pairwise.wilcox.test(pyro_sed1$cells_mL_GDD, pyro_sed1$site,
+                     p.adjust.method = "BH")
+# 	Pairwise comparisons using Wilcoxon rank sum test with continuity correction 
+# data:  pyro_sed1$cells_mL_GDD and pyro_sed1$site 
+#.   HMB     MB      PF     
+# MB 1.9e-05 -       -      
+# PF 0.00964 0.21888 -      
+# SB 6.6e-06 0.00139 0.00022
+# P value adjustment method: BH 
+
+
+## by site, within station 
+# sun bay - t test because only 2 sites 
+sun1 <- pyro_sed1 %>%
+  filter(site =="SB")
+
+t.test(cells_mL_GDD ~ new_station, data = sun1)
+# 	Welch Two Sample t-test
+# data:  cells_mL_GDD by new_station
+# t = -0.68733, df = 9.0891, p-value = 0.509
+# alternative hypothesis: true difference in means between group 1 and group 2 is not equal to 0
+# 95 percent confidence interval:
+#  -43.87378  23.40226
+# sample estimates:
+#  mean in group 1 mean in group 2 
+# 28.97632        39.21208 
+
+# mosquito bay 
+mos1 <- pyro_sed1 %>%
+  filter(site =="MB")
+
+kruskal.test(cells_mL_GDD ~ new_station, data = mos1)
+# Kruskal-Wallis chi-squared = 8.5881, df = 6, p-value = 0.1981
+
+# puerto ferro 
+peu1 <- pyro_sed1 %>%
+  filter(site =="PF")
+
+kruskal.test(cells_mL_GDD ~ new_station, data = peu1)
+# Kruskal-Wallis chi-squared = 30.923, df = 6, p-value = 2.623e-05 # sig 
+# next do wilcox to see which are sig (post-hoc BH)
+pairwise.wilcox.test(peu1$cells_mL_GDD, peu1$new_station,
+                     p.adjust.method = "BH")
+#   1      2      3      4      5      6     
+# 2 0.0362 -      -      -      -      -     
+# 3 0.0011 0.1336 -      -      -      -     
+# 4 0.0150 0.2754 0.1935 -      -      -     
+# 5 0.0150 0.1336 0.3291 0.1750 -      -     
+# 6 0.0150 0.1336 0.6053 0.1750 1.0000 -     
+# 7 0.0011 0.1336 0.8058 0.2427 0.3291 0.4710
+
+# half moon bay 
+hal1 <- pyro_sed1 %>%
+  filter(site =="HMB")
+
+kruskal.test(cells_mL_GDD ~ new_station, data = hal1)
+# Kruskal-Wallis chi-squared = 2.4471, df = 3, p-value = 0.4849
+
 ###### map study sites 
 # load packages
 library(tidyverse)
