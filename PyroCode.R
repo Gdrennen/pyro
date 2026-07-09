@@ -1041,7 +1041,7 @@ pyro_sed <- clean_pyro %>%
   filter(type == "s") 
 pyro_sed1 <- pyro_sed[!is.na(pyro_sed$cells_mL_GDD), ]
 
-# mean of events per ml by bay , month 
+# mean of events per ml by site, new station 
 
 pyro_w_sum1 <- pyro_sed1 %>%
   group_by(site, new_station) %>%
@@ -1133,6 +1133,117 @@ hal1 <- pyro_sed1 %>%
 
 kruskal.test(cells_mL_GDD ~ new_station, data = hal1)
 # Kruskal-Wallis chi-squared = 2.4471, df = 3, p-value = 0.4849
+
+
+### third figure: sediment by microenvironment 
+# mean of events per ml by site, new station , benthos
+
+pyro_w_sum2 <- pyro_sed1 %>%
+  group_by(site, new_station, benthos_consolidated) %>%
+  mutate(
+    mean_s2 = mean(cells_mL_GDD),
+    std_s2 = std(cells_mL_GDD)
+  )
+
+pyro_s_gg2 <- ggplot( pyro_w_sum2, aes(x = new_station, y= mean_s2, fill = site)) +
+  geom_bar(stat = "identity", position = "identity") + 
+  geom_errorbar(aes(ymax = c(mean_s2 + std_s2), ymin = c(mean_s2 - std_s2)), width = 0.4, stat = "identity", position = "identity") +
+  # scale_y_continuous(limits=c(0,115)) + #otherwise it removes alot of samples, now only removing gz
+  theme_minimal() +
+  facet_grid(benthos_consolidated~site, scales = "free_x") +
+  labs(
+    x = "Sampling Station", 
+    y = "P. bahamense abundance in the sediments (cells/mL)"
+  )
+
+pyro_s_gg2
+
+# trying again no stations
+pyro_w_sum3 <- pyro_sed1 %>%
+  group_by(site, benthos_consolidated) %>%
+  mutate(
+    mean_s3 = mean(cells_mL_GDD),
+    std_s3 = std(cells_mL_GDD)
+  )
+
+pyro_s_gg3 <- ggplot( pyro_w_sum3, aes(x = benthos_consolidated, y= mean_s3, fill = site)) +
+  geom_bar(stat = "identity", position = "identity") + 
+  geom_errorbar(aes(ymax = c(mean_s3 + std_s3), ymin = c(mean_s3 - std_s3)), width = 0.4, stat = "identity", position = "identity") +
+  # scale_y_continuous(limits=c(0,115)) + #otherwise it removes alot of samples, now only removing gz
+  theme_minimal() +
+  facet_grid(~site, scales = "free_x") +
+  labs(
+    x = "Benthos type", 
+    y = "P. bahamense abundance in the sediments (cells/mL)"
+  )
+
+pyro_s_gg3
+
+### stats for no stations, within each bay between benthos 
+# KW or t test based on number of comparisons (3 v 2) 
+
+# sunbay t test 
+t.test(cells_mL_GDD ~ benthos_consolidated, data = sun1)
+# Welch Two Sample t-test
+# data:  cells_mL_GDD by benthos_consolidated
+# t = 3.0146, df = 48.699, p-value = 0.004078
+# alternative hypothesis: true difference in means between group sg and group y is not equal to 0
+# 95 percent confidence interval:
+#   11.03879 55.20371
+# sample estimates:
+#  mean in group sg  mean in group y 
+#.  46.39571         13.27446 
+
+# mb kw 
+kruskal.test(cells_mL_GDD ~ benthos_consolidated, data = mos1)
+# Kruskal-Wallis chi-squared = 0.46022, df = 2, p-value = 0.7944
+
+# hmb t test 
+t.test(cells_mL_GDD ~ benthos_consolidated, data = hal1) 
+# data:  cells_mL_GDD by benthos_consolidated
+# t = 1.5499, df = 6.0504, p-value = 0.1717
+# alternative hypothesis: true difference in means between group sg and group y is not equal to 0
+# 95 percent confidence interval:
+#   -423.0538 1893.0538
+# sample estimates:
+#   mean in group sg  mean in group y 
+# 1860             1125 
+
+# pf kw 
+kruskal.test(cells_mL_GDD ~ benthos_consolidated, data = peu1)
+# Kruskal-Wallis chi-squared = 2.5857, df = 2, p-value = 0.2745
+
+#### last figure: 
+#### proportion of wc to s for the may and aug samples 
+
+# calc proportions
+cells_prop <- clean_pyro %>%
+  filter(month != "march") %>%
+  filter(type %in% c("w", "s"), !is.na(cells_mL_GDD)) %>%
+  group_by(site, new_station, type) %>%
+  summarise(mean_cells = mean(cells_mL_GDD), .groups = "drop") %>%
+  pivot_wider(names_from = type, values_from = mean_cells, values_fill = 0) %>%
+  mutate(
+    total = w + s,
+    prop_w = w / total,
+    prop_s = s / total
+  )
+
+cells_prop
+
+# clean to remove NaN proportions
+cells_prop %>% filter(total == 0)
+cells_prop <- cells_prop %>%
+  mutate(across(c(prop_w, prop_s), ~ ifelse(total == 0, NA, .)))
+
+# plot 
+cells_prop_long <- cells_prop %>%
+  select(site, new_station, prop_w, prop_s) %>%
+  pivot_longer(cols = c(prop_w, prop_s), names_to = "type", values_to = "proportion")
+
+ggplot(cells_prop_long, aes(fill=type, y=proportion, x=site)) + 
+  geom_bar(position="fill", stat="identity") +
+  facet_grid(~new_station)
 
 ###### map study sites 
 # load packages
