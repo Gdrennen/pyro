@@ -31,21 +31,31 @@ clean_pyro <- pyro_ %>%
 # Sargassum bloom in a late stage of decomposition. In MB and PF, sampling sites located in the bay mouth are differentiated 
 # (light blue, light orange respectively).  
 
-# note: main panel (vqsmap) and inset (map stations) were created separately in R and combined using PowerPoint
+# note: panel A (PR archipelago map), Panel C vieques map (vqsmap), and panel B inset (map stations) were created separately in R and combined using PowerPoint
 # note: dots color coded to the inset color scheme (colorsbay6) with bay names abbreviations were added in powerpoint to vqsmap
 # note: powerpoint was used for final adjustments to font style and size 
 
 # make base map, filter global data down to Puerto Rico 
 pr_counties <- counties(state = "PR", cb = TRUE)
+pr_outline <- st_union(pr_counties) # so I can get the border of the islands without all the counties
+
+prmap <- ggplot(data = pr_counties) +
+  theme_classic() +
+  geom_sf(data = pr_counties, fill = "black", color = NA) +
+  geom_sf(data = vqs, fill = "grey") +
+  geom_sf(data = pr_counties, fill = NA, color = "black", linewidth = 0.3) +
+  coord_sf(xlim = c(-67.2, -65)) # filter out isle de mona for ease of planelling (otherwise tooooo rectangular)
+
+prmap # Figure 1 panel A
 # Filter specifically for Vieques Municipio
 vqs <- pr_counties %>% 
   filter(NAME == "Vieques")
 
 # map of Vieques for the main panel 
 vqsmap <- ggplot(data = vqs) + 
-  geom_sf(fill = "grey", color = "black", size = 0.5) +
-  theme_minimal() 
-vqsmap
+  geom_sf(fill = "grey", color = "black", size = 0.5, linewidth = 0.3) +
+  theme_classic() 
+vqsmap # figure 1, panel C
 
 # load data with coordinates of sampling locations
 # in order to unify sites and reduce number of plots I picked the day sampling coordinates as 
@@ -86,10 +96,10 @@ mapstations <- ggplot() +
   geom_point(aes(x = Longitude_W, y = Latitude_N, color = channel),
              data = formap,   size = 3) +
   scale_color_manual(values = colorsbay6) +
-  coord_sf(xlim = c(-65.42, -65.464), ylim = c(18.085 ,18.115))  # zoom on bays
+  coord_sf(xlim = c(-65.418, -65.467), ylim = c(18.083 ,18.115))  # zoom on bays
 
 
-mapstations
+mapstations # figure 1, panel B 
 
 
 ######------- Fig. 2: 
