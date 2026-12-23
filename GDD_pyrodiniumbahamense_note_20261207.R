@@ -5,7 +5,6 @@
 
 # load necessary packages
 library(tidyverse)
-library(ggbreak)
 library(scatterpie)
 library(sf)  
 library(tigris)
@@ -38,6 +37,9 @@ clean_pyro <- pyro_ %>%
 # make base map, filter global data down to Puerto Rico 
 pr_counties <- counties(state = "PR", cb = TRUE)
 pr_outline <- st_union(pr_counties) # so I can get the border of the islands without all the counties
+# Filter specifically for Vieques Municipio
+vqs <- pr_counties %>% 
+  filter(NAME == "Vieques")
 
 prmap <- ggplot(data = pr_counties) +
   theme_classic() +
@@ -47,9 +49,7 @@ prmap <- ggplot(data = pr_counties) +
   coord_sf(xlim = c(-67.2, -65)) # filter out isle de mona for ease of planelling (otherwise tooooo rectangular)
 
 prmap # Figure 1 panel A
-# Filter specifically for Vieques Municipio
-vqs <- pr_counties %>% 
-  filter(NAME == "Vieques")
+
 
 # map of Vieques for the main panel 
 vqsmap <- ggplot(data = vqs) + 
@@ -120,8 +120,8 @@ mapstations # figure 1, panel B
 # are in the supplementary figures (supplementary figure 2, 3, respectively) with code below, in separate sections
 
 # compute the radius first 
-k_mL = 0.00005 # original scaling value when reporting cells/mL, can adjust to ensure all scatter pie charts are visible but keep consistent between monthly plots for continuity and clarity
-k    <- k_mL / sqrt(1000)  # for cells/L
+k = 0.0000000019 # scaling value can adjust to ensure all scatter pie charts are visible but keep consistent between monthly plots for continuity and clarity
+
 # map color scheme 
 map_colors <- c("#cc6633", "#3366cc" ) # #cc6633 = proportion of cysts in the sediments, #3366cc = proportion of vegetative cells in water column 
 
@@ -144,19 +144,19 @@ cells_prop_may <- may_cells %>%
 
 cells_prop_may
 
-radius_vectormay <- k * sqrt(cells_prop_may$total) # introduce small scaling vector to increase visibility 
+radius_vectormay <- k * cells_prop_may$total # introduce small scaling vector to increase visibility 
 
 map_may <- ggplot() +
   geom_sf(data = vqs, fill = "grey", color = "black", size = 0.5) +
   scale_fill_manual(values = map_colors) +
-  geom_scatterpie(aes(x = Longitude_W, y = Latitude_N, group = id, r=k * sqrt(total)), # random small scaling number, introduced sqrt to have a less extreme increase in cells between magnitudes 
+  geom_scatterpie(aes(x = Longitude_W, y = Latitude_N, group = id, r=k * total), # random small scaling number, introduced sqrt to have a less extreme increase in cells between magnitudes 
                   data = cells_prop_may, cols = c("prop_s", "prop_w") ,
                   colour = "black", linewidth = 0.3, alpha = 0.75) +
   geom_scatterpie_legend(radius = radius_vectormay ,
                          x = -65.43,         
                          y = 18.09,
-                         n = 5,
-                         labeller = function(r) ((r / k)^2)) + # converts back into cell counts from scaling vector
+                         n = 3, 
+                         labeller = function(r) scales::scientific ((r / k), digits = 2)) + # converts back into cell counts from scaling vector
   coord_sf(xlim = c(-65.42, -65.464), ylim = c(18.085 ,18.115)) + # zoom on bays 
   theme_classic( ) +
   labs(
@@ -238,21 +238,28 @@ cells_prop_aug <- aug_cells %>%
   left_join(coords, by = "id") %>%
   drop_na() 
 
-cells_prop_aug
+# change order so smallest dot is plotted last 
 
-radius_vectoraug <- k * sqrt(cells_prop_aug$total)
+
+
+radius_vectoraug <- k * cells_prop_aug$total
+
+# make r column before plotting so that it can be sorted and plotted in order,  into a column named `r`, then arrange descending so big pies draw first
+df_plot <- cells_prop_aug %>%
+  mutate(r = k* total) %>% 
+  arrange(desc(r))
 
 sfig3 <- ggplot() +
   geom_sf(data = vqs, fill = "grey", color = "black", size = 0.5) +
-  geom_scatterpie(aes(x = Longitude_W, y = Latitude_N, group = id, r=k * sqrt(total)), # k = random small scaling number 
-                  data = cells_prop_aug, cols = c("prop_s", "prop_w") ,
-                  colour = "black", linewidth = 0.3,alpha = 0.75) +
+  geom_scatterpie(aes(x = Longitude_W, y = Latitude_N, group = id, r=k * total), # k = random small scaling number 
+                  data = df_plot, cols = c("prop_s", "prop_w") , 
+                  colour = "black", linewidth = 0.3,alpha = 0.75, sorted_by_radius = TRUE) +
   scale_fill_manual(values = map_colors) +
   geom_scatterpie_legend(radius = radius_vectoraug ,
                          x = -65.43,         
-                         y = 18.09,
+                         y = 18.089,
                          n = 5,
-                         labeller = function(r) ((r / k)^2)) + # converts back into cell counts from scaling vector
+                         labeller = function(r) (scales::scientific ((r / k), digits = 2))) + # converts back into cell counts from scaling vector
   coord_sf(xlim = c(-65.42, -65.464), ylim = c(18.085 ,18.115)) + # zoom on bays 
   theme_classic() +
   labs(
