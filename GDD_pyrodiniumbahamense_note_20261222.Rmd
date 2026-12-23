@@ -137,10 +137,10 @@ note: abbreviated bay labels (black) were added to the figure in powerpoint
 
 calculate the proportion of cysts in the sediments to vegetative cells in the water column by site, bay this figure is specifically may 2026 because it represents the most complete sampling effort, but March 2025 and August 2025 are in the supplementary figures (supplementary figure 2, 3, respectively) with code below, in separate sections
 
-```{r, results='hide', warning=FALSE, fig.cap="Figure 2. Mean proportion of P. bahamense vegetative cells (blue) to P. bahamense cysts (brown) (cells/L) in the sediments across sampling stations across Mosquito Bay (MB), Puerto Ferro (PF), and Sun Bay (SB) in May 2026. Half Moon Bay (HMB) was not sampled in May 2026. The latitude and longitude of the pie charts is representative of the sampling site, and the radius length of the pie chart represents the square root of the total abundance of P. bahamense across the sediments and water column at each site. As such, the results can be visually skewed if missing representation from either cysts or vegetative cells; the population in the middle of MB is the smallest dot within MB but has the second highest mean water column densities. "}
+```{r, results='hide', warning=FALSE, fig.cap="Figure 2. Mean proportion of P. bahamense putative vegetative cells in the water column (blue) to putative P. bahamense cysts (brown) (cells L-1) in the sediments across sampling stations across Mosquito Bay (MB), Puerto Ferro (PF), and Sun Bay (SB) in May 2026. Half Moon Bay (HMB) was not sampled in May 2026. The latitude and longitude of the pie charts represents the sampling site, and the radius length of the pie chart is proportional to the total abundance of P. bahamense cells across the sediments and water column at each site. As such, the results can be visually skewed if missing representation from either cysts or vegetative cells; the population in the middle of MB is the smallest dot within MB but has the second highest mean water column densities. "}
 # compute the radius first 
-k_mL = 0.00005 # original scaling value when reporting cells/mL, can adjust to ensure all scatter pie charts are visible but keep consistent between monthly plots for continuity and clarity
-k    <- k_mL / sqrt(1000)  # for cells/L
+k = 0.0000000019 # scaling value can adjust to ensure all scatter pie charts are visible but keep consistent between monthly plots for continuity and clarity
+
 # map color scheme 
 map_colors <- c("#cc6633", "#3366cc" ) # #cc6633 = proportion of cysts in the sediments, #3366cc = proportion of vegetative cells in water column 
 
@@ -163,19 +163,19 @@ cells_prop_may <- may_cells %>%
 
 cells_prop_may
 
-radius_vectormay <- k * sqrt(cells_prop_may$total) # introduce small scaling vector to increase visibility 
+radius_vectormay <- k * cells_prop_may$total # introduce small scaling vector to increase visibility 
 
 map_may <- ggplot() +
   geom_sf(data = vqs, fill = "grey", color = "black", size = 0.5) +
   scale_fill_manual(values = map_colors) +
-  geom_scatterpie(aes(x = Longitude_W, y = Latitude_N, group = id, r=k * sqrt(total)), # random small scaling number, introduced sqrt to have a less extreme increase in cells between magnitudes 
+  geom_scatterpie(aes(x = Longitude_W, y = Latitude_N, group = id, r=k * total), # random small scaling number, introduced sqrt to have a less extreme increase in cells between magnitudes 
                   data = cells_prop_may, cols = c("prop_s", "prop_w") ,
                   colour = "black", linewidth = 0.3, alpha = 0.75) +
   geom_scatterpie_legend(radius = radius_vectormay ,
                          x = -65.43,         
                          y = 18.09,
-                         n = 5,
-                         labeller = function(r) ((r / k)^2)) + # converts back into cell counts from scaling vector
+                         n = 3, 
+                         labeller = function(r) scales::scientific ((r / k), digits = 2)) + # converts back into cell counts from scaling vector
   coord_sf(xlim = c(-65.42, -65.464), ylim = c(18.085 ,18.115)) + # zoom on bays 
   theme_classic( ) +
   labs(
@@ -237,7 +237,8 @@ note: radius scale and color scheme were moved to include both within the white 
 note: axes titles, legend titles, overall fonts and sizes were finalized in powerpoint
 note: abbreviated bay labels (black) were added to the figure in powerpoint
 
-```{r, results='hide', warning=FALSE, fig.cap="Supplementary Figure 3. Mean proportion of P. bahamense vegetative cells (blue) to P. bahamense cysts (brown) (cells/L) in the sediments across sampling stations across Mosquito Bay (MB), and Sun Bay (SB) in August 2025. HMB and PF were not sampled in August 2025. The latitude and longitude of the pie charts is representative of the sampling site, and the size of the pie chart represents the square root of the total abundance of P. bahamense across the sediments and water column at each site."}
+```{r, results='hide', warning=FALSE, fig.cap="Supplementary Figure 3. Mean proportion of putative P. bahamense vegetative cells in the water column (blue) to putative P. bahamense cysts (brown) (cells L-1) in the sediments across sampling stations across Mosquito Bay (MB), and Sun Bay (SB) in August 2025. HMB and PF were not sampled in August 2025. The latitude and longitude of the pie charts represents the sampling site, and the size of the pie chart is proportional to the total abundance of P. bahamense cells across the sediments and water column at each site."}
+
 aug_cells <- clean_pyro1 %>%
   filter(month == "august")
 
@@ -253,21 +254,28 @@ cells_prop_aug <- aug_cells %>%
   left_join(coords, by = "id") %>%
   drop_na() 
 
-cells_prop_aug
+# change order so smallest dot is plotted last 
 
-radius_vectoraug <- k * sqrt(cells_prop_aug$total)
+
+
+radius_vectoraug <- k * cells_prop_aug$total
+
+# make r column before plotting so that it can be sorted and plotted in order,  into a column named `r`, then arrange descending so big pies draw first
+df_plot <- cells_prop_aug %>%
+  mutate(r = k* total) %>% 
+  arrange(desc(r))
 
 sfig3 <- ggplot() +
   geom_sf(data = vqs, fill = "grey", color = "black", size = 0.5) +
-  geom_scatterpie(aes(x = Longitude_W, y = Latitude_N, group = id, r=k * sqrt(total)), # k = random small scaling number 
-                  data = cells_prop_aug, cols = c("prop_s", "prop_w") ,
-                  colour = "black", linewidth = 0.3,alpha = 0.75) +
+  geom_scatterpie(aes(x = Longitude_W, y = Latitude_N, group = id, r=k * total), # k = random small scaling number 
+                  data = df_plot, cols = c("prop_s", "prop_w") , 
+                  colour = "black", linewidth = 0.3,alpha = 0.75, sorted_by_radius = TRUE) +
   scale_fill_manual(values = map_colors) +
   geom_scatterpie_legend(radius = radius_vectoraug ,
                          x = -65.43,         
-                         y = 18.09,
+                         y = 18.089,
                          n = 5,
-                         labeller = function(r) ((r / k)^2)) + # converts back into cell counts from scaling vector
+                         labeller = function(r) (scales::scientific ((r / k), digits = 2))) + # converts back into cell counts from scaling vector
   coord_sf(xlim = c(-65.42, -65.464), ylim = c(18.085 ,18.115)) + # zoom on bays 
   theme_classic() +
   labs(

@@ -14,6 +14,7 @@ library(stringr)
 pyro_ <- read.csv("/Users/evedrennen/Documents/ReichLab/summer25/pyro/pyro_20261115.csv") # new pyro GDD
 
 
+
 # create std error formula 
 std <- function(x) sd(x)/sqrt(length(x))
 
@@ -103,12 +104,8 @@ mapstations # figure 1, panel B
 
 
 ######------- Fig. 2: 
-# Figure 2. Mean proportion of P. bahamense vegetative cells (blue) to P. bahamense cysts (brown) (cells/L) 
-# in the sediments across sampling stations across Mosquito Bay (MB), Puerto Ferro (PF), and Sun Bay (SB) in May 2026. 
-# Half Moon Bay (HMB) was not sampled in May 2026. The latitude and longitude of the pie charts is representative of the sampling site, 
-# and the radius length of the pie chart represents the square root of the total abundance of P. bahamense across the sediments and water column at each site. 
-# As such, the results can be visually skewed if missing representation from either cysts or vegetative cells; the population in the middle of MB is the smallest dot 
-# within MB but has the second highest mean water column densities. 
+# Figure 2. Mean proportion of P. bahamense putative vegetative cells in the water column (blue) to putative P. bahamense cysts (brown) (cells L-1) in the sediments across sampling stations across Mosquito Bay (MB), Puerto Ferro (PF), and Sun Bay (SB) in May 2026. Half Moon Bay (HMB) was not sampled in May 2026. The latitude and longitude of the pie charts represents the sampling site, and the radius length of the pie chart is proportional to the total abundance of P. bahamense cells across the sediments and water column at each site. As such, the results can be visually skewed if missing representation from either cysts or vegetative cells; the population in the middle of MB is the smallest dot within MB but has the second highest mean water column densities. 
+
 
 # note: radius scale and color scheme were moved to include both within the white space of the plot to conserve space using powerpoint
 # note: axes titles, legend titles, overall fonts and sizes were finalized in powerpoint
@@ -304,11 +301,7 @@ sfig4 <- ggplot(march_water, aes(x = site, y = cells_L, fill = site)) +
 sfig4
 
 ###### Supplementary Figure 5 
-# Figure legend: Within MB cyst abundances (cells/L ± SE) within the sediments across benthic microenvironments: 
-# mangroves (dark green), seagrass (light green), sand/silt (pale yellow). 
-# Within each box horizontal black lines represent the median, the lower and upper hinges correspond to the 25th and 75th percentiles, 
-# and the whiskers denote the smallest value that is at most the distance between the interquartile range*1.5. 
-# Any outliers beyond these are represented as points. 
+# Figure legend: Mean proportion of putative P. bahamense vegetative cells in the water column (blue) to putative P. bahamense cysts (brown) (cells L-1) in the sediments across sampling stations across Mosquito Bay (MB), and Sun Bay (SB) in August 2025. HMB and PF were not sampled in August 2025. The latitude and longitude of the pie charts represents the sampling site, and the size of the pie chart is proportional to the total abundance of P. bahamense cells across the sediments and water column at each site.
 
 sfig5 <- ggplot( MB, aes(x = benthos_consolidated, y= cells_L, fill = benthos_consolidated)) +
   geom_boxplot(stat = "boxplot", position = "dodge2") +
@@ -323,3 +316,23 @@ sfig5 <- ggplot( MB, aes(x = benthos_consolidated, y= cells_L, fill = benthos_co
   )
 
 sfig5 # supplementary figure 5
+
+######3
+# summary of samples collected for supplemental table 4 (CHECK #)
+stable4 <- clean_pyro%>%
+  filter(!is.na(cells_L)) %>%
+  group_by(month, site, type) %>%
+  summarise(
+    n       = n(),
+    mean_s  = mean(cells_mL_GDD),
+    sd_s    = sd(cells_mL_GDD),
+    se_s    = sd_s / sqrt(n),
+    min_s   = min(cells_mL_GDD),
+    max_s   = max(cells_mL_GDD),
+    .groups = "drop"
+  ) %>%
+  arrange(month, site, type)
+stable4
+
+# export to include in the paper 
+# write.csv(stable4, "supplementarytable4.csv", row.names = FALSE)
