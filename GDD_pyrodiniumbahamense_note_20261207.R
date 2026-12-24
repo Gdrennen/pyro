@@ -1,7 +1,7 @@
 # The purpose of this code is to create figures and run statistical analyses for our Pyrodinium bahamense 
 # research note. 
 # Genevieve Dallmeyer-Drennen
-# last update : 12/07/ 2026
+# last update : 12/13/ 2026
 
 # load necessary packages
 library(tidyverse)
@@ -11,7 +11,7 @@ library(tigris)
 library(stringr)
 
 # load cleaned new data 
-pyro_ <- read.csv("/Users/evedrennen/Documents/ReichLab/summer25/pyro/pyro_20261115.csv") # new pyro GDD
+pyro_ <- read.csv("/Users/evedrennen/Documents/ReichLab/summer25/pyro/pyro_20261223.csv") # new pyro GDD
 
 
 
@@ -21,7 +21,7 @@ std <- function(x) sd(x)/sqrt(length(x))
 # adding column to report cells/L instead of cells/mL, as this is standard in HABs research and is 
 # reported by the conservation trust on Vieques and changing rest of code to reflect this 
 clean_pyro <- pyro_ %>%
-  mutate(cells_L = cells_mL_GDD*1000)
+  mutate( cells_L = USEcombo_cells_mL_adjfors*1000)
 
 #######-------- Figure 1 - map of sample sites
 # Figure 1 legend: Sampling locations on the island of Vieques, Puerto Rico. 
@@ -117,7 +117,7 @@ mapstations # figure 1, panel B
 # are in the supplementary figures (supplementary figure 2, 3, respectively) with code below, in separate sections
 
 # compute the radius first 
-k = 0.0000000019 # scaling value can adjust to ensure all scatter pie charts are visible but keep consistent between monthly plots for continuity and clarity
+k = 0.000000006 # scaling value can adjust to ensure all scatter pie charts are visible but keep consistent between monthly plots for continuity and clarity
 
 # map color scheme 
 map_colors <- c("#cc6633", "#3366cc" ) # #cc6633 = proportion of cysts in the sediments, #3366cc = proportion of vegetative cells in water column 
@@ -152,7 +152,7 @@ map_may <- ggplot() +
   geom_scatterpie_legend(radius = radius_vectormay ,
                          x = -65.43,         
                          y = 18.09,
-                         n = 3, 
+                         n = 4, 
                          labeller = function(r) scales::scientific ((r / k), digits = 2)) + # converts back into cell counts from scaling vector
   coord_sf(xlim = c(-65.42, -65.464), ylim = c(18.085 ,18.115)) + # zoom on bays 
   theme_classic( ) +
@@ -210,10 +210,7 @@ s_MB # figure 3!
 ## --------------------------------------------------------------
 
 ########## Supplementary Figure 3 
-# Figure legend: Mean proportion of P. bahamense vegetative cells (blue) to P. bahamense cysts (brown) (cells/L) 
-# in the sediments across sampling stations across Mosquito Bay (MB), and Sun Bay (SB) in August 2025. 
-# HMB and PF were not sampled in August 2025. The latitude and longitude of the pie charts is representative of the sampling site,
-# and the size of the pie chart represents the square root of the total abundance of P. bahamense across the sediments and water column at each site.
+# Figure legend: Mean proportion of putative P. bahamense vegetative cells in the water column (blue) to putative P. bahamense cysts (brown) (cells L-1) in the sediments across sampling stations across Mosquito Bay (MB), and Sun Bay (SB) in August 2025. HMB and PF were not sampled in August 2025. The latitude and longitude of the pie charts represents the sampling site, and the size of the pie chart is proportional to the total abundance of P. bahamense cells across the sediments and water column at each site.
 
 # note: these calculations were performed as described above for figure 2 
 # note: radius scale and color scheme were moved to include both within the white space of the plot to conserve space using powerpoint
@@ -253,11 +250,11 @@ sfig3 <- ggplot() +
                   colour = "black", linewidth = 0.3,alpha = 0.75, sorted_by_radius = TRUE) +
   scale_fill_manual(values = map_colors) +
   geom_scatterpie_legend(radius = radius_vectoraug ,
-                         x = -65.43,         
+                         x = -65.415,         
                          y = 18.089,
                          n = 5,
                          labeller = function(r) (scales::scientific ((r / k), digits = 2))) + # converts back into cell counts from scaling vector
-  coord_sf(xlim = c(-65.42, -65.464), ylim = c(18.085 ,18.115)) + # zoom on bays 
+  coord_sf(xlim = c(-65.38, -65.464), ylim = c(18.080 ,18.115)) + # zoom on bays but add more room for larger sccale 
   theme_classic() +
   labs(
     x = "august"
@@ -301,7 +298,8 @@ sfig4 <- ggplot(march_water, aes(x = site, y = cells_L, fill = site)) +
 sfig4
 
 ###### Supplementary Figure 5 
-# Figure legend: Mean proportion of putative P. bahamense vegetative cells in the water column (blue) to putative P. bahamense cysts (brown) (cells L-1) in the sediments across sampling stations across Mosquito Bay (MB), and Sun Bay (SB) in August 2025. HMB and PF were not sampled in August 2025. The latitude and longitude of the pie charts represents the sampling site, and the size of the pie chart is proportional to the total abundance of P. bahamense cells across the sediments and water column at each site.
+# Figure legend: Within MB putative cyst abundances (cells L-1 ± SE) within the sediments across benthic microenvironments: mangroves (dark green), seagrass (light green), sand/silt (pale yellow). Within each box horizontal black lines represent the median, the lower and upper hinges correspond to the 25th and 75th percentiles, and the whiskers denote the smallest value that is at most the distance between the interquartile range*1.5. Any outliers beyond these are represented as points. 
+
 
 sfig5 <- ggplot( MB, aes(x = benthos_consolidated, y= cells_L, fill = benthos_consolidated)) +
   geom_boxplot(stat = "boxplot", position = "dodge2") +
@@ -312,27 +310,22 @@ sfig5 <- ggplot( MB, aes(x = benthos_consolidated, y= cells_L, fill = benthos_co
   # facet_grid(~group) +
   labs(
     x = "Benthic Microenvironment", 
-    y = "P. bahamense abundance in the Sediment (cells/mL)"
+    y = "P. bahamense abundance in the Sediment (cells/L)"
   )
 
 sfig5 # supplementary figure 5
 
-######3
+######
 # summary of samples collected for supplemental table 4 (CHECK #)
 stable4 <- clean_pyro%>%
   filter(!is.na(cells_L)) %>%
-  group_by(month, site, type) %>%
+  group_by(month, site, type, count_method, benthos_consolidated, restoration.) %>%
   summarise(
     n       = n(),
-    mean_s  = mean(cells_mL_GDD),
-    sd_s    = sd(cells_mL_GDD),
-    se_s    = sd_s / sqrt(n),
-    min_s   = min(cells_mL_GDD),
-    max_s   = max(cells_mL_GDD),
     .groups = "drop"
   ) %>%
-  arrange(month, site, type)
+  arrange(month, site, type, count_method, benthos_consolidated, restoration.)
 stable4
 
 # export to include in the paper 
-# write.csv(stable4, "supplementarytable4.csv", row.names = FALSE)
+# write.csv(stable4, "supplementarytable4_2.csv", row.names = FALSE)
